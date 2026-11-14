@@ -455,16 +455,9 @@ return function(API)
 		if restoreActivationPosition == true then self:RestoreActivationPosition()
 		else self.ActivationCharacter = nil; self.ActivationRoot = nil; self.ActivationCFrame = nil end
 	end
-	function Farm:DisableAfterDeath()
-		if not self.Enabled then return end
-		local registries = API.UI and API.UI.Registries; local registry = registries and registries["Auto Farm"]; local node = registry and registry.ByFlag and registry.ByFlag.AutoFarm
-		local toggle = node and node.Control
-		if toggle and toggle.Value == true and type(toggle.Set) == "function" then pcall(toggle.Set, toggle, false)
-		else self:Stop(false) end
-	end
 	Runtime:Track(Player.CharacterAdded:Connect(function() Farm:StopMotion() end))
 	Runtime:Track(Player:GetAttributeChangedSignal("Alive"):Connect(function()
-		if Player:GetAttribute("Alive") == false then Farm:DisableAfterDeath() end
+		if Player:GetAttribute("Alive") == false then Farm:StopMotion() end
 	end))
 
 	-- RoundEvents
