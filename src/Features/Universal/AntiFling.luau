@@ -263,12 +263,26 @@ return function(API)
 				if safeCFrame then self.LastSafeCFrame = safeCFrame end
 				return
 			end
+			-- Server teleports can arrive before the Alive attribute changes. Accept a
+			-- large position jump with normal velocity before applying any recovery.
+			local linear = root.AssemblyLinearVelocity; local angular = root.AssemblyAngularVelocity
+			if self.LastPosition and self.LastSampleAt > 0 and Util.IsFiniteVector3(position)
+				and Util.IsFiniteVector3(linear) and Util.IsFiniteVector3(angular) then
+				local elapsed = math.max(now - self.LastSampleAt, 1 / 240); local allowedSpeed = self:_GetAllowedSpeed(humanoid)
+				local jumpLimit = math.max(self.JumpVelocityLimit, finiteNumber(humanoid.JumpPower, 50) * 2.2)
+				if (position - self.LastPosition).Magnitude > math.max(40, allowedSpeed * elapsed + self.MovementTolerance)
+					and Vector3.new(linear.X, 0, linear.Z).Magnitude <= allowedSpeed * 1.5 + 20
+					and math.abs(linear.Y) <= jumpLimit and angular.Magnitude <= self.AngularVelocityLimit then
+					self.RecoveryCFrame = nil; self.RecoveryUntil = 0; self.LastPosition = position; self.LastSampleAt = now
+					self.LastSafeCheckAt = 0; self.LastSafeCFrame = self:_GroundedCFrame(position, root, humanoid, character)
+					return
+				end
+			end
 			if self.RecoveryCFrame and now <= self.RecoveryUntil then self:_ApplyRecovery(root, humanoid, now); return
 			elseif self.RecoveryCFrame then self.RecoveryCFrame = nil; self.LastPosition = position; self.LastSampleAt = now end
 			if not Util.IsFiniteVector3(position) then self:_ApplyRecovery(root, humanoid, now); return end
 			if not self.LastPosition or self.LastSampleAt <= 0 then self.LastPosition = position; self.LastSampleAt = now; self:_RememberSafePosition(root, humanoid, character); return end
-			local deltaTime = math.max(now - self.LastSampleAt, 1 / 240); local allowedSpeed = self:_GetAllowedSpeed(humanoid); local linear = root.AssemblyLinearVelocity
-			local angular = root.AssemblyAngularVelocity
+			local deltaTime = math.max(now - self.LastSampleAt, 1 / 240); local allowedSpeed = self:_GetAllowedSpeed(humanoid)
 			if not Util.IsFiniteVector3(linear) or not Util.IsFiniteVector3(angular) then self:_ApplyRecovery(root, humanoid, now); return end
 			local horizontalSpeed = Vector3.new(linear.X, 0, linear.Z).Magnitude; local fly = getFly(); local farm = getFarm()
 			local hasScriptMovement = (fly and fly.Enabled) or (farm and farm.Farming); local angularLimit = (fly and fly.Enabled) and 720 or self.AngularVelocityLimit
