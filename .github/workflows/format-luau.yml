@@ -1,0 +1,30 @@
+name: Format Luau
+on:
+  push:
+    paths:
+      - '**.luau'
+      - 'formatter/**'
+      - '.github/workflows/format-luau.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test formatter
+        run: python3 -m unittest discover -s formatter/tests -p 'test_*.py'
+      - name: Format and verify Luau files
+        run: |
+          python3 formatter/formatter.py --in-place .
+          python3 formatter/formatter.py --check .
+      - name: Commit formatted files
+        run: |
+          if ! git diff --quiet -- '*.luau'; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add -u -- '*.luau'
+            git commit -m 'style: format Luau files'
+            git push
+          fi
