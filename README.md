@@ -3,4 +3,4 @@
 > **Aviso:**<br>
 Esse hub é open source, feito com a UI Lib Orion.
 
-> E este hub foi descontinuado.
+> **Obs:**<br> este hub foi descontinuado.
